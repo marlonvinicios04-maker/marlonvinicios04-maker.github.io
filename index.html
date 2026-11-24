@@ -1516,7 +1516,6 @@ function regPairs(r){
  const p=[['Nº do registro',r.cod],['Data',fmtD(r.data)]];
  M.fields.forEach(fd=>{if(['data','titulo','status','stEnvio'].includes(fd.k)||fd.t==='area'||fd.t==='itens'||fd.t==='embl'||fd.t==='outro')return;if(fd.t==='origem'&&!r[fd.k])return;p.push([fd.t==='origem'?'NF BR de referência':fd.l,fieldVal(r,fd),fd.t==='wide'||fd.t==='origem'?'full':''])});
  p.push([r.m==='env'?'Status do envio':ENTR.includes(r.m)?'Situação no estoque':r.m==='dev'?'Destino':r.m==='emb'?'Embalagem':'Status',s.t,'',hexRgb(s.c)]);
- if(r.m!=='env')p.push(['Cadastrado por',r.criadoPor||'']);
  return p;
 }
 const hexRgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
@@ -1539,7 +1538,6 @@ async function pdfRegistro(id){
  if(r.obs){w.sec('Observações');w.para(r.obs)}
  if(r.fotos.length){w.sec(`Registro fotográfico (${r.fotos.length})`);await w.photos(await loadFotos(r))}
  if(r.anexos.length){w.sec(`Documentos anexados (${r.anexos.length})`);w.list(r.anexos.map((a,i)=>`${i+1}. ${a.nome}${a.tam?' ('+fmtSize(a.tam)+')':''}`));w.para('Os documentos em PDF e imagem estão incluídos nas páginas finais deste relatório.',7.4)}
- if(r.hist.length&&r.m!=='env'){w.sec('Histórico do registro');w.list(r.hist.slice(-14).map(h=>`${fmtDT(h.em)} - ${h.por}: ${h.txt}`),7.4)}
  w.sign(['Executante','Responsável'],[r.criadoPor||'','']);
  w.finish(r.m==='env');
  if(r.anexos.length)await mergeAnexos(w.doc,r.anexos);
@@ -2572,12 +2570,12 @@ function modRows(m,regs){
  const headers=['Nº',...flds.map(fd=>fd.t==='origem'?'Vínculo (NF BR de origem)':fd.l)];const widths=[13,...flds.map(fd=>fd.t==='area'?40:fd.t==='wide'||fd.t==='origem'?34:fd.t==='date'?11:fd.t==='num'||fd.t==='dec'?11:fd.t==='money'||fd.t==='total'?16:fd.t==='ptotal'?12:fd.t==='itens'?12:fd.t==='stop'?30:15)];
  if(ENTR.includes(m)){headers.push('Situação no estoque','Valor baixado (R$)','Saldo (R$)','Qtd. de baixas');widths.push(30,16,16,9)}
  if(SAID.includes(m)){headers.push('Item baixado','Valor baixado do estoque (R$)');widths.push(30,18)}
- headers.push('Fotos','Anexos','Documentos anexados','Cadastrado por','Cadastrado em','Atualizado em');widths.push(7,8,30,18,16,16);
+ headers.push('Fotos','Anexos','Documentos anexados');widths.push(7,8,30);
  const rows=regs.map(r=>{const v=[r.cod,...flds.map(fd=>{if(fd.k==='status'){const s=stOp(r.status);return {v:s.t,c:s.c}}if(fd.k==='stEnvio'){const s=stInfo(r);return {v:s.t,c:s.c}}
    if(fd.t==='num'||fd.t==='dec')return r[fd.k]===''||r[fd.k]==null?'':+r[fd.k];if(fd.t==='money')return r[fd.k]===''||r[fd.k]==null?'':M$(r[fd.k]);if(fd.t==='total')return M$(r.m==='rec'?valorEnt(r):r[fd.k]);if(fd.t==='ptotal')return r[fd.k]===''||r[fd.k]==null?'':{v:+r[fd.k],z:'#,##0.###'};return fieldVal(r,fd)})];
   if(ENTR.includes(m)){const e=entryInfo(r);const s=stInfo(r);v.push({v:s.t,c:s.c},M$(e.out),M$(e.saldo),e.sd.length)}
   if(SAID.includes(m)){const o=r.origem&&getReg(r.origem);const it=o&&r.item&&(o.itens||[]).find(i=>i.id===r.item);v.push(it?it.desc:'',M$(valorSai(r)))}
-  v.push(r.fotos.length,r.anexos.length,r.anexos.map(a=>a.nome).join('; '),r.criadoPor||'',fmtDT(r.criadoEm),fmtDT(r.atualizadoEm));return v});
+  v.push(r.fotos.length,r.anexos.length,r.anexos.map(a=>a.nome).join('; '));return v});
  return {headers,rows,widths};
 }
 async function gerarExcel(byMod,filt,fname){
